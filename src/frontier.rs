@@ -21,7 +21,7 @@ use thiserror::Error;
 use crate::discipline::analyze_discipline;
 use crate::duplicates::{DuplicateConfig, analyze_duplicates};
 use crate::kernel::ArtifactSnapshot;
-use crate::repo::snapshot_git_repo;
+use crate::repo::{GIT_NO_IMPLICIT_BARE, snapshot_git_repo};
 use crate::shape::analyze_shape;
 use crate::source::SourceCorpusSession;
 use crate::symbols::analyze_symbols;
@@ -459,6 +459,7 @@ fn git_snapshot(input: &Path, is_directory: bool) -> Option<Result<ArtifactSnaps
 fn strict_git_snapshot(input: &Path) -> Result<ArtifactSnapshot, String> {
     let artifact = snapshot_git_repo(input).map_err(|error| error.to_string())?;
     let output = Command::new("git")
+        .args(GIT_NO_IMPLICIT_BARE)
         .current_dir(&artifact.root)
         .args(["ls-files", "--others", "--exclude-standard", "-z"])
         .output()

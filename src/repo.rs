@@ -20,6 +20,14 @@ use crate::kernel::{
     ProgramContext, ProgramDescriptor, ProgramFailure, ProgramOutput, ResourceVector,
 };
 
+/// Leads the arguments of every git this crate starts. Git otherwise adopts a directory that is laid
+/// out like a bare repository (`HEAD`, `objects/`, `refs/` beside a `config`) as the repository and
+/// starts the programs that `config` names (`core.fsmonitor` under `git status`), and an analysed
+/// tree is an outsider's files. With `explicit`, git uses a bare repository only when `--git-dir`
+/// or `GIT_DIR` names it, so such a tree is not a repository. The option is read from the command
+/// line alone, never from the tree. Command locators in evidence leave it out.
+pub(crate) const GIT_NO_IMPLICIT_BARE: [&str; 2] = ["-c", "safe.bareRepository=explicit"];
+
 const CLASSIFIER_VERSION: &str = "repo-lexical-v1";
 const STATIC_LIMIT_MS: u64 = 2_000;
 const CHANGE_LIMIT_MS: u64 = 5_000;
@@ -433,6 +441,7 @@ pub(crate) fn read_committed_blobs(
     }
     let request_sha256 = sha256_hex(&request);
     let mut child = Command::new("git")
+        .args(GIT_NO_IMPLICIT_BARE)
         .arg("-C")
         .arg(&artifact.root)
         .args(["cat-file", "--batch"])
@@ -573,6 +582,7 @@ fn run_git_os(root: Option<&Path>, args: &[OsString]) -> Result<GitCommandOutput
     let locator = argv_locator(&argv);
 
     let mut command = Command::new("git");
+    command.args(GIT_NO_IMPLICIT_BARE);
     if let Some(root) = root {
         command.arg("-C").arg(root);
     }
